@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Куча Мала</title>
+<style>
+  :root { --bg:#171b2b; --card:#232842; --ink:#f3f5ff; --mut:#93a0c4; --acc:#ffd84a; --ok:#3ecf6b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; overflow:hidden; }
+  .hid { display:none !important; }
+  .scr { position:fixed; inset:0; overflow:auto; display:flex; flex-direction:column; align-items:center; padding:24px 16px calc(24px + env(safe-area-inset-bottom)); gap:12px; }
+  .scr > * { width:100%; max-width:380px; flex:none; }
+  h1 { margin:8vh 0 0; font-size:46px; line-height:1; text-align:center; color:var(--acc); letter-spacing:1px; text-shadow:0 4px 0 #b8860b; }
+  .sub { margin:0 0 8px; text-align:center; color:var(--mut); font-size:15px; line-height:1.35; }
+  input,select,button { font:inherit; font-weight:bold; border-radius:14px; border:0; padding:14px 16px; font-size:17px; }
+  input,select { background:var(--card); color:var(--ink); outline:2px solid transparent; min-width:0; }
+  input:focus { outline-color:var(--acc); }
+  button { background:var(--acc); color:#1c1a10; cursor:pointer; box-shadow:0 4px 0 #b8860b; }
+  button:active { transform:translateY(3px); box-shadow:0 1px 0 #b8860b; }
+  button.ghost { background:var(--card); color:var(--ink); box-shadow:0 4px 0 #14172a; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > * { flex:1; }
+  #code { text-transform:uppercase; letter-spacing:6px; text-align:center; }
+  .note { margin:0; text-align:center; color:var(--mut); font-size:13px; }
+  .err { margin:0; min-height:18px; text-align:center; color:#ff8080; font-size:14px; }
+  .codeBox { background:var(--card); border-radius:18px; padding:14px; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .codeBox span { color:var(--mut); font-size:13px; }
+  .codeBox b { font-size:44px; letter-spacing:8px; color:var(--acc); line-height:1; }
+  .codeBox button { font-size:13px; padding:8px 12px; }
+  #plist { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  #plist li { background:var(--card); border-radius:12px; padding:9px 10px; display:flex; align-items:center; gap:8px; font-size:14px; overflow:hidden; white-space:nowrap; }
+  #plist i { width:16px; height:16px; border-radius:50%; flex:none; }
+  #hostCtl { display:flex; flex-direction:column; gap:10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { font-size:12px; padding:7px 10px; border-radius:10px; background:var(--ok); color:#0d2114; box-shadow:none; }
+  .chip.off { background:var(--card); color:var(--mut); text-decoration:line-through; }
+  label.lbl { color:var(--mut); font-size:14px; flex:none; }
+  #cv, #gl { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+  #gl { pointer-events:none; }
+  #game { position:fixed; inset:0; }
+  .fl { position:absolute; z-index:2; font-size:12px; padding:7px 10px; border-radius:10px; background:rgba(35,40,66,.9); color:var(--ink); box-shadow:none; }
+  #bExit { left:8px; bottom:calc(8px + env(safe-area-inset-bottom)); }
+  #bBack { left:50%; transform:translateX(-50%); bottom:calc(52px + env(safe-area-inset-bottom)); font-size:17px; padding:14px 22px; background:var(--acc); color:#1c1a10; }
+  #bMute { position:fixed; right:8px; top:8px; z-index:5; font-size:11px; padding:6px 9px; border-radius:9px; background:rgba(35,40,66,.9); color:var(--mut); box-shadow:none; }
+  #game:not(.hid) ~ #bMute { top:auto; bottom:calc(8px + env(safe-area-inset-bottom)); left:74px; right:auto; }
+  @media (orientation:landscape) and (max-height:520px) { h1 { margin-top:0; font-size:34px; } .scr { padding-top:12px; gap:8px; } input,select,button { padding:10px 14px; } }
+</style>
+</head>
+<body>
+<div id="menu" class="scr">
+  <h1>Куча Мала</h1>
+  <p class="sub">Быстрые мини-игры для компании. Один создаёт комнату, остальные заходят по коду со своих телефонов и компьютеров.</p>
+  <input id="name" maxlength="12" placeholder="Твоё имя" autocomplete="off">
+  <button id="bHost">Создать комнату</button>
+  <div class="row"><input id="code" maxlength="4" placeholder="КОД" autocomplete="off" autocapitalize="characters"><button id="bJoin">Войти</button></div>
+  <button id="bSolo" class="ghost">Попробовать с ботами</button>
+  <p id="err" class="err"></p>
+  <p id="mode" class="note"></p>
+</div>
+
+<div id="room" class="scr hid">
+  <div class="codeBox"><span>Код комнаты</span><b id="rCode"></b><button id="bCopy" class="ghost">Скопировать ссылку</button></div>
+  <ul id="plist"></ul>
+  <div id="hostCtl">
+    <div class="row"><button id="bBot" class="ghost">Добавить бота</button><button id="bBotX" class="ghost">Убрать бота</button></div>
+    <div class="row"><label class="lbl" for="rounds">Сколько игр подряд</label>
+      <select id="rounds"><option>3</option><option>6</option><option>9</option><option>13</option><option>20</option></select></div>
+    <p class="note">Нажми на игру, чтобы убрать её из набора.</p>
+    <div id="glist" class="chips"></div>
+    <button id="bStart">Начать</button>
+  </div>
+  <p id="wait" class="note">Ждём, пока ведущий начнёт игру.</p>
+  <button id="bLeave" class="ghost">Выйти</button>
+</div>
+
+<div id="game" class="hid">
+  <canvas id="gl"></canvas>
+  <canvas id="cv"></canvas>
+  <button id="bExit" class="fl">Выйти</button>
+  <button id="bBack" class="fl hid">В лобби</button>
+</div>
+<button id="bMute">Звук вкл</button>
+
+<script src="js/net.js"></script>
+<script src="js/core.js"></script>
+<script src="js/view.js"></script>
+<script src="js/games-a.js"></script>
+<script src="js/games-b.js"></script>
+<script src="js/games3d-a.js"></script>
+<script src="js/games3d-b.js"></script>
+<script src="js/ui.js"></script>
+<script type="module" src="js/view3d.js"></script>
+</body>
+</html>
