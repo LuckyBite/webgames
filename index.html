@@ -58,6 +58,7 @@ main.wrap{padding-top:8px;padding-bottom:80px}
 .card:hover,.card:focus-visible{transform:translateY(-3px);background:var(--card-hi);border-color:color-mix(in srgb,var(--gc) 60%,var(--line));outline:none}
 .num{font:700 13px/1 Unbounded,sans-serif;color:var(--faint)}
 .title{font:700 19px/1.2 Unbounded,sans-serif;margin:2px 0 0;letter-spacing:-.01em}
+.desc{color:var(--dim);font-size:14px;line-height:1.45}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px}
 .tag{font:600 12px/1 Manrope,sans-serif;padding:6px 9px;border-radius:8px;background:color-mix(in srgb,var(--tc,var(--dim)) 14%,transparent);color:var(--tc,var(--dim))}
 .badge{position:absolute;top:14px;right:14px;font:700 11px/1 Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border-radius:8px;background:var(--s4);color:#fff}
@@ -98,30 +99,30 @@ const G = { puzzle:'Головоломка', manage:'Менеджер', action:'
 const STAGES = [
   { n:1, color:'var(--s1)', when:'Ранний этап · июль и начало августа', title:'Казуальные',
     games:[
-      { no:'№1', t:'Блоки', href:'game1-blocks/', g:['puzzle'] },
-      { no:'№2', t:'Болтики', href:'game2-screws/', g:['puzzle'] },
-      { no:'№3', t:'Зверята', href:'game3-merge/', g:['puzzle'] },
-      { no:'№4', t:'Пиксельная Ферма', href:'game4-farm/', g:['manage'] },
+      { no:'№1', t:'Блоки', d:'Собирай линии из фигур, пока есть место на поле.', href:'game1-blocks/', g:['puzzle'] },
+      { no:'№2', t:'Болтики', d:'Сортируй гайки по цветам и раскладывай их по болтам.', href:'game2-screws/', g:['puzzle'] },
+      { no:'№3', t:'Зверята', d:'Сливай одинаковых зверят и открывай новых.', href:'game3-merge/', g:['puzzle'] },
+      { no:'№4', t:'Пиксельная Ферма', d:'Сажай, собирай урожай, разводи животных.', href:'game4-farm/', g:['manage'] },
     ]},
   { n:2, color:'var(--s2)', when:'Средний этап · август', title:'Менеджеры и стратегии',
     games:[
-      { no:'№5', t:'Дварфы-копатели', href:'game5-dwarves/', g:['manage'] },
-      { no:'№6', t:'Алхимия: Лавка зелий', href:'game6-alchemy/', g:['manage'] },
-      { no:'№7', t:'Восход', href:'game7-sunrise/', g:['action'] },
-      { no:'№8', t:'Подземелье Некроманта', href:'game8-necro/', g:['manage'] },
-      { no:'№9', t:'Удачный Квартал', href:'game9-city/', g:['manage'], p:'против ботов', badge:'прототип' },
+      { no:'№5', t:'Дварфы-копатели', d:'Копай вглубь горы и строй подземный город.', href:'game5-dwarves/', g:['manage'] },
+      { no:'№6', t:'Алхимия: Лавка зелий', d:'Ночью вари зелья, днём продавай их в лавке.', href:'game6-alchemy/', g:['manage'] },
+      { no:'№7', t:'Восход', d:'Прыгай по выступам всё выше, до самого космоса.', href:'game7-sunrise/', g:['action'] },
+      { no:'№8', t:'Подземелье Некроманта', d:'Поднимай армию нежити и проводи ритуалы.', href:'game8-necro/', g:['manage'] },
+      { no:'№9', t:'Удачный Квартал', d:'Бросай кубики и застраивай город.', href:'game9-city/', g:['manage'], p:'против ботов', badge:'прототип' },
     ]},
   { n:3, color:'var(--s3)', when:'Поздний этап · сентябрь и октябрь', title:'Большие игры',
     games:[
-      { no:'№10', t:'Таверна', href:'game10-tavern/', g:['manage'] },
-      { no:'№11', t:'Ковровые Гонки', href:'game11-race/', g:['action','friends'], p:'до 4 на одном экране' },
-      { no:'№12', t:'Fairy Fighters', href:'game12-duel/', g:['action','friends'], p:'2–4 игрока' },
-      { no:'№13', t:'Завтра не наступит', href:'game13-zombie/', g:['action'] },
+      { no:'№10', t:'Таверна', d:'Держи таверну: гости, кухня и персонал.', href:'game10-tavern/', g:['manage'] },
+      { no:'№11', t:'Ковровые Гонки', d:'Гонки на игрушечных машинках по трём трассам.', href:'game11-race/', g:['action','friends'], p:'до 4 на одном экране' },
+      { no:'№12', t:'Fairy Fighters', d:'Пиксельные дуэли: 21 раса и 6 арен.', href:'game12-duel/', g:['action','friends'], p:'2–4 игрока' },
+      { no:'№13', t:'Завтра не наступит', d:'Выживай в опустевшем городе среди зомби.', href:'game13-zombie/', g:['action'] },
     ]},
   { n:4, color:'var(--s4)', when:'Сейчас · ноябрь', title:'Онлайн с друзьями',
     games:[
-      { no:'№11 LAN', t:'CarpetRaceLAN', href:'CarpetRaceLAN/', g:['action','friends'], p:'онлайн' },
-      { no:'№14', t:'Куча Мала', href:'KuchaMala/', g:['friends'], p:'онлайн' },
+      { no:'№11 LAN', t:'CarpetRaceLAN', d:'Ковровые Гонки онлайн по ссылке.', href:'CarpetRaceLAN/', g:['action','friends'], p:'онлайн' },
+      { no:'№14', t:'Куча Мала', d:'Мини-игры в 3D со смешными куклами.', href:'KuchaMala/', g:['friends'], p:'онлайн' },
     ]},
 ];
 
@@ -137,7 +138,8 @@ root.innerHTML = STAGES.map(s => `
           ${g.badge ? `<span class="badge${g.badge === 'прототип' ? ' proto' : ''}">${esc(g.badge)}</span>` : ''}
           <span class="num">${esc(g.no)}</span>
           <span class="title">${esc(g.t)}</span>
-                    <span class="tags">${g.g.map(k => `<span class="tag" style="--tc:var(--${k})">${G[k]}</span>`).join('')}${g.p ? `<span class="tag">${esc(g.p)}</span>` : ''}</span>
+          <span class="desc">${esc(g.d)}</span>
+          <span class="tags">${g.g.map(k => `<span class="tag" style="--tc:var(--${k})">${G[k]}</span>`).join('')}${g.p ? `<span class="tag">${esc(g.p)}</span>` : ''}</span>
         </a>`).join('')}
       </div>
     </div>
