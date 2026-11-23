@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Веб-игры LuckyBite</title>
-<meta name="description" content="Все наши браузерные игры по этапам: от первых головоломок до онлайн-игр с друзьями.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffb347'/%3E%3Ctext x='16' y='23' font-size='18' font-family='Arial' font-weight='900' text-anchor='middle' fill='%2314121c'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,17 +27,6 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Manrope,system-
 a{color:inherit}
 .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
 
-/* шапка */
-header{position:relative;overflow:hidden;padding:64px 0 40px;border-bottom:1px solid var(--line);
-  background:radial-gradient(600px 300px at 85% -10%,color-mix(in srgb,var(--s3) 22%,transparent),transparent 70%),
-             radial-gradient(500px 280px at 5% 110%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 70%),var(--bg2)}
-.kicker{font:600 13px/1 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 14px}
-h1{font:900 clamp(36px,7vw,68px)/1.02 Unbounded,sans-serif;margin:0 0 16px;letter-spacing:-.02em}
-h1 span{background:linear-gradient(90deg,var(--s1),var(--s4) 45%,var(--s3));-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{max-width:560px;color:var(--dim);font-size:18px;margin:0}
-.stats{display:flex;flex-wrap:wrap;gap:28px;margin-top:32px}
-.stat b{display:block;font:700 30px/1 Unbounded,sans-serif}
-.stat small{color:var(--dim);font-size:14px}
 
 /* панель навигации */
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -50,65 +38,46 @@ h1 span{background:linear-gradient(90deg,var(--s1),var(--s4) 45%,var(--s3));-web
 .chip:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
 
 /* этапы */
-main{padding:24px 0 64px}
+main{padding:8px 0 64px}
 .stage{display:grid;grid-template-columns:56px 1fr;gap:0 20px;padding-top:40px}
 .rail{position:relative;display:flex;justify-content:center}
 .rail::before{content:"";position:absolute;top:56px;bottom:-40px;width:2px;background:linear-gradient(var(--sc),transparent)}
 .stage:last-child .rail::before{bottom:0}
 .dot{position:relative;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;
   font:900 22px/1 Unbounded,sans-serif;color:var(--bg);background:var(--sc);box-shadow:0 0 0 6px color-mix(in srgb,var(--sc) 18%,transparent)}
-.stage-head{margin:4px 0 18px}
+.stage-head{margin:2px 0 16px}
 .stage-head .when{font:600 13px/1 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--sc)}
 .stage-head h2{font:700 clamp(22px,3.4vw,30px)/1.15 Unbounded,sans-serif;margin:8px 0 6px}
 .stage-head p{margin:0;color:var(--dim);max-width:620px}
 
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
-.card{position:relative;display:flex;flex-direction:column;gap:6px;min-height:150px;padding:18px 18px 16px;border-radius:18px;
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.card{position:relative;display:flex;flex-direction:column;gap:6px;min-height:0;padding:16px 16px 14px;border-radius:18px;
   background:var(--card);border:1px solid var(--line);text-decoration:none;overflow:hidden;
   transition:transform .18s ease,background .18s ease,border-color .18s ease}
 .card::after{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--gc)}
 .card:hover,.card:focus-visible{transform:translateY(-3px);background:var(--card-hi);border-color:color-mix(in srgb,var(--gc) 60%,var(--line));outline:none}
 .num{font:700 13px/1 Unbounded,sans-serif;color:var(--faint)}
 .title{font:700 19px/1.2 Unbounded,sans-serif;margin:2px 0 0;letter-spacing:-.01em}
-.desc{color:var(--dim);font-size:15px;flex:1}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding-right:40px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px}
 .tag{font:600 12px/1 Manrope,sans-serif;padding:6px 9px;border-radius:8px;background:color-mix(in srgb,var(--tc,var(--dim)) 14%,transparent);color:var(--tc,var(--dim))}
 .badge{position:absolute;top:14px;right:14px;font:700 11px/1 Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border-radius:8px;background:var(--s4);color:#fff}
 .badge.proto{background:var(--line);color:var(--dim)}
-.play{position:absolute;right:16px;bottom:16px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gc);color:var(--bg);
-  opacity:0;transform:scale(.8);transition:.18s ease}
-.card:hover .play,.card:focus-visible .play{opacity:1;transform:none}
 .card[hidden],.stage[hidden]{display:none}
 
 .empty{color:var(--dim);padding:40px 0;text-align:center}
-footer{border-top:1px solid var(--line);color:var(--faint);font-size:14px;padding:24px 0 40px}
 
 @media (max-width:640px){
-  header{padding:44px 0 28px}
   .stage{grid-template-columns:1fr;padding-top:32px}
   .rail{justify-content:flex-start;margin-bottom:12px}
   .rail::before{display:none}
   .dot{width:44px;height:44px;border-radius:12px;font-size:18px}
   .grid{grid-template-columns:1fr}
-  .play{opacity:1;transform:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="wrap">
-    <p class="kicker">LuckyBite · браузерные игры</p>
-    <h1>Наши игры, <span>от первой до свежей</span></h1>
-    <p class="lead">Всё, что мы сделали, в порядке появления. Видно, как росли игры: от простых головоломок к большим мирам и онлайну с друзьями. Играть можно прямо здесь, на телефоне и на компьютере.</p>
-    <div class="stats">
-      <div class="stat"><b id="st-games">15</b><small>игр</small></div>
-      <div class="stat"><b>4</b><small>этапа</small></div>
-      <div class="stat"><b>июль → ноябрь</b><small>2026 год</small></div>
-    </div>
-  </div>
-</header>
 
 <nav class="bar" aria-label="Фильтр по жанру">
   <div class="wrap" id="filters">
@@ -123,43 +92,36 @@ footer{border-top:1px solid var(--line);color:var(--faint);font-size:14px;paddin
 <main class="wrap" id="stages"></main>
 <p class="empty wrap" id="empty" hidden>В этом жанре пока пусто.</p>
 
-<footer>
-  <div class="wrap">Реклама и вход Яндекс Игр на этом сайте отключены. Онлайн-лобби старых «Ковровых Гонок» не работает, играйте в CarpetRaceLAN.</div>
-</footer>
 
 <script>
 const G = { puzzle:'Головоломка', manage:'Менеджер', action:'Экшен', friends:'С друзьями' };
 const STAGES = [
-  { n:1, color:'var(--s1)', when:'Ранний этап · июль и начало августа', title:'Первые казуалки',
-    text:'Короткие игры под Яндекс Игры. Учились делать понятный экран, сохранения и обе ориентации.',
+  { n:1, color:'var(--s1)', when:'Ранний этап · июль и начало августа', title:'Казуальные',
     games:[
-      { no:'№1', t:'Блоки', d:'Собирай линии из фигур, пока есть место на поле.', href:'game1-blocks/', g:['puzzle'], p:'1 игрок' },
-      { no:'№2', t:'Болтики', d:'Сортируй гайки по цветам и раскладывай их по болтам.', href:'game2-screws/', g:['puzzle'], p:'1 игрок' },
-      { no:'№3', t:'Зверята', d:'Сливай одинаковых зверят и открывай новых.', href:'game3-merge/', g:['puzzle'], p:'1 игрок' },
-      { no:'№4', t:'Пиксельная Ферма', d:'Сажай, собирай урожай, разводи животных и расширяй хозяйство.', href:'game4-farm/', g:['manage'], p:'1 игрок' },
+      { no:'№1', t:'Блоки', href:'game1-blocks/', g:['puzzle'] },
+      { no:'№2', t:'Болтики', href:'game2-screws/', g:['puzzle'] },
+      { no:'№3', t:'Зверята', href:'game3-merge/', g:['puzzle'] },
+      { no:'№4', t:'Пиксельная Ферма', href:'game4-farm/', g:['manage'] },
     ]},
-  { n:2, color:'var(--s2)', when:'Средний этап · август', title:'Свои миры и экономика',
-    text:'Игры стали глубже: колонии, рецепты, древа улучшений и первая проба 3D.',
+  { n:2, color:'var(--s2)', when:'Средний этап · август', title:'Менеджеры и стратегии',
     games:[
-      { no:'№5', t:'Дварфы-копатели', d:'Копай вглубь горы, ставь крепь и строй подземный город.', href:'game5-dwarves/', g:['manage'], p:'1 игрок' },
-      { no:'№6', t:'Алхимия: Лавка зелий', d:'Ночью вари зелья по рецептам, днём продавай их в лавке.', href:'game6-alchemy/', g:['manage'], p:'1 игрок' },
-      { no:'№7', t:'Восход', d:'Прыгай по выступам всё выше, от ночного города до космоса.', href:'game7-sunrise/', g:['action'], p:'1 игрок' },
-      { no:'№8', t:'Подземелье Некроманта', d:'Поднимай армию нежити и проводи ритуалы ради новых карточек.', href:'game8-necro/', g:['manage'], p:'1 игрок' },
-      { no:'№9', t:'Удачный Квартал', d:'Бросай кубики и застраивай город в 3D.', href:'game9-city/', g:['manage'], p:'против ботов', badge:'прототип' },
+      { no:'№5', t:'Дварфы-копатели', href:'game5-dwarves/', g:['manage'] },
+      { no:'№6', t:'Алхимия: Лавка зелий', href:'game6-alchemy/', g:['manage'] },
+      { no:'№7', t:'Восход', href:'game7-sunrise/', g:['action'] },
+      { no:'№8', t:'Подземелье Некроманта', href:'game8-necro/', g:['manage'] },
+      { no:'№9', t:'Удачный Квартал', href:'game9-city/', g:['manage'], p:'против ботов', badge:'прототип' },
     ]},
   { n:3, color:'var(--s3)', when:'Поздний этап · сентябрь и октябрь', title:'Большие игры',
-    text:'Сюжет, свет, 3D-трассы и бои. Появились игры на несколько человек за одним экраном.',
     games:[
-      { no:'№10', t:'Таверна', d:'Держи таверну у края Хмари: гости, кухня, персонал и своя история.', href:'game10-tavern/', g:['manage'], p:'1 игрок' },
-      { no:'№11', t:'Ковровые Гонки', d:'Гонки на игрушечных машинках по трём трассам, с гаражом и призраками.', href:'game11-race/', g:['action','friends'], p:'до 4 на одном экране' },
-      { no:'№12', t:'Fairy Fighters', d:'Пиксельные дуэли: 21 раса, 6 арен, свитки и зелья.', href:'game12-duel/', g:['action','friends'], p:'2–4 игрока' },
-      { no:'№13', t:'Завтра не наступит', d:'Выживай в опустевшем городе среди зомби.', href:'game13-zombie/', g:['action'], p:'1 игрок' },
+      { no:'№10', t:'Таверна', href:'game10-tavern/', g:['manage'] },
+      { no:'№11', t:'Ковровые Гонки', href:'game11-race/', g:['action','friends'], p:'до 4 на одном экране' },
+      { no:'№12', t:'Fairy Fighters', href:'game12-duel/', g:['action','friends'], p:'2–4 игрока' },
+      { no:'№13', t:'Завтра не наступит', href:'game13-zombie/', g:['action'] },
     ]},
   { n:4, color:'var(--s4)', when:'Сейчас · ноябрь', title:'Онлайн с друзьями',
-    text:'Играть вместе на разных устройствах: создаёшь комнату и отправляешь друзьям код.',
     games:[
-      { no:'№11 LAN', t:'CarpetRaceLAN', d:'Те же Ковровые Гонки, но онлайн по ссылке, без сервера.', href:'CarpetRaceLAN/', g:['action','friends'], p:'онлайн', badge:'новое' },
-      { no:'№14', t:'Куча Мала', d:'Сборник мини-игр в 3D со смешными куклами. Комната по коду.', href:'KuchaMala/', g:['friends'], p:'онлайн', badge:'новое' },
+      { no:'№11 LAN', t:'CarpetRaceLAN', href:'CarpetRaceLAN/', g:['action','friends'], p:'онлайн', badge:'новое' },
+      { no:'№14', t:'Куча Мала', href:'KuchaMala/', g:['friends'], p:'онлайн', badge:'новое' },
     ]},
 ];
 
@@ -169,20 +131,17 @@ root.innerHTML = STAGES.map(s => `
   <section class="stage" id="stage-${s.n}" style="--sc:${s.color}">
     <div class="rail"><div class="dot" aria-hidden="true">${s.n}</div></div>
     <div>
-      <div class="stage-head"><div class="when">${esc(s.when)}</div><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p></div>
+      <div class="stage-head"><div class="when">${esc(s.when)}</div><h2>${esc(s.title)}</h2></div>
       <div class="grid">${s.games.map(g => `
         <a class="card" href="${g.href}" data-g="${g.g.join(' ')}" style="--gc:var(--${g.g[0]})">
           ${g.badge ? `<span class="badge${g.badge === 'прототип' ? ' proto' : ''}">${esc(g.badge)}</span>` : ''}
           <span class="num">${esc(g.no)}</span>
           <span class="title">${esc(g.t)}</span>
-          <span class="desc">${esc(g.d)}</span>
-          <span class="tags">${g.g.map(k => `<span class="tag" style="--tc:var(--${k})">${G[k]}</span>`).join('')}<span class="tag">${esc(g.p)}</span></span>
-          <span class="play" aria-hidden="true">▶</span>
+                    <span class="tags">${g.g.map(k => `<span class="tag" style="--tc:var(--${k})">${G[k]}</span>`).join('')}${g.p ? `<span class="tag">${esc(g.p)}</span>` : ''}</span>
         </a>`).join('')}
       </div>
     </div>
   </section>`).join('');
-document.getElementById('st-games').textContent = STAGES.reduce((a, s) => a + s.games.length, 0);
 
 const chips = [...document.querySelectorAll('.chip')];
 function apply(f) {
