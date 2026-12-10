@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Веб-игры LuckyBite</title>
+<title>Веб-игры</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffb347'/%3E%3Ctext x='16' y='23' font-size='18' font-family='Arial' font-weight='900' text-anchor='middle' fill='%2314121c'%3EL%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,8 +30,11 @@ a{color:inherit}
 
 /* панель навигации */
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.bar .wrap{display:flex;gap:8px;padding-top:12px;padding-bottom:12px;overflow-x:auto;scrollbar-width:none}
-.bar .wrap::-webkit-scrollbar{display:none}
+.bar .wrap{display:flex;gap:8px;align-items:center;padding-top:12px;padding-bottom:12px}
+.chips::-webkit-scrollbar{display:none}
+.chips{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.lang{display:flex;gap:4px;flex:none;margin-left:auto;padding-left:8px}
+.lang .chip{padding:8px 10px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:8px 14px;font:600 14px/1 Manrope,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--dim))}
 .chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -80,86 +83,127 @@ main.wrap{padding-top:8px;padding-bottom:80px}
 <body>
 
 
-<nav class="bar" aria-label="Фильтр по жанру">
-  <div class="wrap" id="filters">
-    <button class="chip" aria-pressed="true" data-f="all">Все игры</button>
-    <button class="chip" aria-pressed="false" data-f="puzzle" style="--c:var(--puzzle)"><i></i>Головоломки</button>
-    <button class="chip" aria-pressed="false" data-f="manage" style="--c:var(--manage)"><i></i>Менеджеры и стратегии</button>
-    <button class="chip" aria-pressed="false" data-f="action" style="--c:var(--action)"><i></i>Экшен</button>
-    <button class="chip" aria-pressed="false" data-f="friends" style="--c:var(--friends)"><i></i>С друзьями</button>
+<nav class="bar" id="bar">
+  <div class="wrap">
+    <div class="chips" id="filters"></div>
+    <div class="lang" role="group">
+      <button class="chip" data-l="ru">RU</button><button class="chip" data-l="en">EN</button>
+    </div>
   </div>
 </nav>
 
 <main class="wrap" id="stages"></main>
-<p class="empty wrap" id="empty" hidden>В этом жанре пока пусто.</p>
+<p class="empty wrap" id="empty" hidden></p>
 
 
 <script>
-const G = { puzzle:'Головоломка', manage:'Менеджер', action:'Экшен', friends:'С друзьями' };
+const T = {
+  ru: { title:'Веб-игры', nav:'Фильтр по жанру', lang:'Язык', empty:'В этом жанре пока пусто.', all:'Все игры',
+        filters:{ puzzle:'Головоломки', manage:'Менеджеры и стратегии', action:'Экшен', friends:'С друзьями' },
+        tag:{ puzzle:'Головоломка', manage:'Менеджер', action:'Экшен', friends:'С друзьями' } },
+  en: { title:'Web Games', nav:'Filter by genre', lang:'Language', empty:'No games in this genre yet.', all:'All games',
+        filters:{ puzzle:'Puzzles', manage:'Management & strategy', action:'Action', friends:'With friends' },
+        tag:{ puzzle:'Puzzle', manage:'Management', action:'Action', friends:'With friends' } },
+};
 const STAGES = [
-  { n:1, color:'var(--s1)', when:'Ранний этап · июль и начало августа', title:'Казуальные',
+  { n:1, color:'var(--s1)',
+    when:{ ru:'Ранний этап · июль и начало августа', en:'Early stage · July to early August' },
+    title:{ ru:'Казуальные', en:'Casual' },
     games:[
-      { no:'№1', t:'Блоки', d:'Собирай линии из фигур, пока есть место на поле.', href:'game1-blocks/', g:['puzzle'] },
-      { no:'№2', t:'Болтики', d:'Сортируй гайки по цветам и раскладывай их по болтам.', href:'game2-screws/', g:['puzzle'] },
-      { no:'№3', t:'Зверята', d:'Сливай одинаковых зверят и открывай новых.', href:'game3-merge/', g:['puzzle'] },
-      { no:'№4', t:'Пиксельная Ферма', d:'Сажай, собирай урожай, разводи животных.', href:'game4-farm/', g:['manage'] },
+      { no:'1', t:{ ru:'Блоки', en:'Blocks' }, d:{ ru:'Собирай линии из фигур, пока есть место на поле.', en:'Fit the pieces and clear lines while the board has room.' }, href:'game1-blocks/', g:['puzzle'] },
+      { no:'2', t:{ ru:'Болтики', en:'Bolts' }, d:{ ru:'Сортируй гайки по цветам и раскладывай их по болтам.', en:'Sort the nuts by color onto the right bolts.' }, href:'game2-screws/', g:['puzzle'] },
+      { no:'3', t:{ ru:'Зверята', en:'Animals' }, d:{ ru:'Сливай одинаковых зверят и открывай новых.', en:'Merge matching animals to unlock new ones.' }, href:'game3-merge/', g:['puzzle'] },
+      { no:'4', t:{ ru:'Пиксельная Ферма', en:'Pixel Farm' }, d:{ ru:'Сажай, собирай урожай, разводи животных.', en:'Plant crops, harvest them and raise animals.' }, href:'game4-farm/', g:['manage'] },
     ]},
-  { n:2, color:'var(--s2)', when:'Средний этап · август', title:'Менеджеры и стратегии',
+  { n:2, color:'var(--s2)',
+    when:{ ru:'Средний этап · август', en:'Middle stage · August' },
+    title:{ ru:'Менеджеры и стратегии', en:'Management & strategy' },
     games:[
-      { no:'№5', t:'Дварфы-копатели', d:'Копай вглубь горы и строй подземный город.', href:'game5-dwarves/', g:['manage'] },
-      { no:'№6', t:'Алхимия: Лавка зелий', d:'Ночью вари зелья, днём продавай их в лавке.', href:'game6-alchemy/', g:['manage'] },
-      { no:'№7', t:'Восход', d:'Прыгай по выступам всё выше, до самого космоса.', href:'game7-sunrise/', g:['action'] },
-      { no:'№8', t:'Подземелье Некроманта', d:'Поднимай армию нежити и проводи ритуалы.', href:'game8-necro/', g:['manage'] },
-      { no:'№9', t:'Удачный Квартал', d:'Бросай кубики и застраивай город.', href:'game9-city/', g:['manage'], p:'против ботов', badge:'прототип' },
+      { no:'5', t:{ ru:'Дварфы-копатели', en:'Dwarf Diggers' }, d:{ ru:'Копай вглубь горы и строй подземный город.', en:'Dig deep into the mountain and build a city underground.' }, href:'game5-dwarves/', g:['manage'] },
+      { no:'6', t:{ ru:'Алхимия: Лавка зелий', en:'Alchemy: Potion Shop' }, d:{ ru:'Ночью вари зелья, днём продавай их в лавке.', en:'Brew potions at night and sell them in your shop by day.' }, href:'game6-alchemy/', g:['manage'] },
+      { no:'7', t:{ ru:'Восход', en:'Sunrise' }, d:{ ru:'Прыгай по выступам всё выше, до самого космоса.', en:'Jump from ledge to ledge, higher and higher, up to space.' }, href:'game7-sunrise/', g:['action'] },
+      { no:'8', t:{ ru:'Подземелье Некроманта', en:'Necromancer\'s Dungeon' }, d:{ ru:'Поднимай армию нежити и проводи ритуалы.', en:'Raise an undead army and perform rituals.' }, href:'game8-necro/', g:['manage'] },
+      { no:'9', t:{ ru:'Удачный Квартал', en:'Lucky Quarter' }, d:{ ru:'Бросай кубики и застраивай город.', en:'Roll the dice and build up your city.' }, href:'game9-city/', g:['manage'], p:{ ru:'против ботов', en:'vs bots' }, badge:{ ru:'прототип', en:'prototype' } },
     ]},
-  { n:3, color:'var(--s3)', when:'Поздний этап · сентябрь и октябрь', title:'Большие игры',
+  { n:3, color:'var(--s3)',
+    when:{ ru:'Поздний этап · сентябрь и октябрь', en:'Late stage · September and October' },
+    title:{ ru:'Большие игры', en:'Bigger games' },
     games:[
-      { no:'№10', t:'Таверна', d:'Держи таверну: гости, кухня и персонал.', href:'game10-tavern/', g:['manage'] },
-      { no:'№11', t:'Ковровые Гонки', d:'Гонки на игрушечных машинках по трём трассам.', href:'game11-race/', g:['action','friends'], p:'до 4 на одном экране' },
-      { no:'№12', t:'Fairy Fighters', d:'Пиксельные дуэли: 21 раса и 6 арен.', href:'game12-duel/', g:['action','friends'], p:'2–4 игрока' },
-      { no:'№13', t:'Завтра не наступит', d:'Выживай в опустевшем городе среди зомби.', href:'game13-zombie/', g:['action'] },
+      { no:'10', t:{ ru:'Таверна', en:'Tavern' }, d:{ ru:'Держи таверну: гости, кухня и персонал.', en:'Run a tavern: guests, kitchen and staff.' }, href:'game10-tavern/', g:['manage'] },
+      { no:'11', t:{ ru:'Ковровые Гонки', en:'Carpet Racers' }, d:{ ru:'Гонки на игрушечных машинках по трём трассам.', en:'Toy car races on three tracks.' }, href:'game11-race/', g:['action','friends'], p:{ ru:'до 4 на одном экране', en:'up to 4 on one screen' } },
+      { no:'12', t:{ ru:'Fairy Fighters', en:'Fairy Fighters' }, d:{ ru:'Пиксельные дуэли: 21 раса и 6 арен.', en:'Pixel duels with 21 races and 6 arenas.' }, href:'game12-duel/', g:['action','friends'], p:{ ru:'2–4 игрока', en:'2–4 players' } },
+      { no:'13', t:{ ru:'Завтра не наступит', en:'No Tomorrow' }, d:{ ru:'Выживай в опустевшем городе среди зомби.', en:'Survive in an empty city full of zombies.' }, href:'game13-zombie/', g:['action'] },
     ]},
-  { n:4, color:'var(--s4)', when:'Сейчас · ноябрь', title:'Онлайн с друзьями',
+  { n:4, color:'var(--s4)',
+    when:{ ru:'Сейчас · ноябрь', en:'Now · November' },
+    title:{ ru:'Онлайн с друзьями', en:'Online with friends' },
     games:[
-      { no:'№11 LAN', t:'CarpetRaceLAN', d:'Ковровые Гонки онлайн по ссылке.', href:'CarpetRaceLAN/', g:['action','friends'], p:'онлайн' },
-      { no:'№14', t:'Куча Мала', d:'Мини-игры в 3D со смешными куклами.', href:'KuchaMala/', g:['friends'], p:'онлайн' },
+      { no:'11 LAN', t:{ ru:'CarpetRaceLAN', en:'CarpetRaceLAN' }, d:{ ru:'Ковровые Гонки онлайн по ссылке.', en:'Carpet Racers online, join by link.' }, href:'CarpetRaceLAN/', g:['action','friends'], p:{ ru:'онлайн', en:'online' } },
+      { no:'14', t:{ ru:'Куча Мала', en:'Dogpile' }, d:{ ru:'Мини-игры в 3D со смешными куклами.', en:'3D mini-games with floppy ragdolls.' }, href:'KuchaMala/', g:['friends'], p:{ ru:'онлайн', en:'online' } },
     ]},
 ];
 
-const root = document.getElementById('stages');
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-root.innerHTML = STAGES.map(s => `
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const FILTERS = ['all', 'puzzle', 'manage', 'action', 'friends'];
+let lang, filter = FILTERS.includes(store.get('catalog_filter')) ? store.get('catalog_filter') : 'all';
+
+function pickLang() {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'ru' || q === 'en') return q;
+  const saved = store.get('catalog_lang');
+  if (saved === 'ru' || saved === 'en') return saved;
+  return /^(ru|uk|be|kk)/i.test(navigator.language || '') ? 'ru' : 'en';
+}
+
+function render() {
+  const L = T[lang];
+  document.documentElement.lang = lang;
+  document.title = L.title;
+  document.getElementById('bar').setAttribute('aria-label', L.nav);
+  document.querySelector('.lang').setAttribute('aria-label', L.lang);
+  document.getElementById('empty').textContent = L.empty;
+  document.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+  document.getElementById('filters').innerHTML = FILTERS.map(f =>
+    `<button class="chip" data-f="${f}"${f === 'all' ? '' : ` style="--c:var(--${f})"`}>${f === 'all' ? '' : '<i></i>'}${esc(f === 'all' ? L.all : L.filters[f])}</button>`).join('');
+  document.querySelectorAll('[data-f]').forEach(c => c.addEventListener('click', () => { filter = c.dataset.f; store.set('catalog_filter', filter); applyFilter(); }));
+  document.getElementById('stages').innerHTML = STAGES.map(s => `
   <section class="stage" id="stage-${s.n}" style="--sc:${s.color}">
     <div class="rail"><div class="dot" aria-hidden="true">${s.n}</div></div>
     <div>
-      <div class="stage-head"><div class="when">${esc(s.when)}</div><h2>${esc(s.title)}</h2></div>
+      <div class="stage-head"><div class="when">${esc(s.when[lang])}</div><h2>${esc(s.title[lang])}</h2></div>
       <div class="grid">${s.games.map(g => `
-        <a class="card" href="${g.href}" data-g="${g.g.join(' ')}" style="--gc:var(--${g.g[0]})">
-          ${g.badge ? `<span class="badge${g.badge === 'прототип' ? ' proto' : ''}">${esc(g.badge)}</span>` : ''}
-          <span class="num">${esc(g.no)}</span>
-          <span class="title">${esc(g.t)}</span>
-          <span class="desc">${esc(g.d)}</span>
-          <span class="tags">${g.g.map(k => `<span class="tag" style="--tc:var(--${k})">${G[k]}</span>`).join('')}${g.p ? `<span class="tag">${esc(g.p)}</span>` : ''}</span>
+        <a class="card" href="${g.href}?lang=${lang}" data-g="${g.g.join(' ')}" style="--gc:var(--${g.g[0]})">
+          ${g.badge ? `<span class="badge proto">${esc(g.badge[lang])}</span>` : ''}
+          <span class="num">${lang === 'ru' ? '№' : '#'}${esc(g.no)}</span>
+          <span class="title">${esc(g.t[lang])}</span>
+          <span class="desc">${esc(g.d[lang])}</span>
+          <span class="tags">${g.g.map(k => `<span class="tag" style="--tc:var(--${k})">${L.tag[k]}</span>`).join('')}${g.p ? `<span class="tag">${esc(g.p[lang])}</span>` : ''}</span>
         </a>`).join('')}
       </div>
     </div>
   </section>`).join('');
+  applyFilter();
+}
 
-const chips = [...document.querySelectorAll('.chip')];
-function apply(f) {
-  chips.forEach(c => c.setAttribute('aria-pressed', c.dataset.f === f));
+function applyFilter() {
+  document.querySelectorAll('[data-f]').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === filter));
   let any = false;
   document.querySelectorAll('.stage').forEach(st => {
     let shown = 0;
-    st.querySelectorAll('.card').forEach(c => { const on = f === 'all' || c.dataset.g.split(' ').includes(f); c.hidden = !on; if (on) shown++; });
+    st.querySelectorAll('.card').forEach(c => { const on = filter === 'all' || c.dataset.g.split(' ').includes(filter); c.hidden = !on; if (on) shown++; });
     st.hidden = !shown; if (shown) any = true;
   });
   document.getElementById('empty').hidden = any;
-  try { localStorage.setItem('catalog_filter', f); } catch (e) {}
 }
-chips.forEach(c => c.addEventListener('click', () => apply(c.dataset.f)));
-let saved = 'all'; try { saved = localStorage.getItem('catalog_filter') || 'all'; } catch (e) {}
-apply(chips.some(c => c.dataset.f === saved) ? saved : 'all');
+
+document.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => {
+  lang = b.dataset.l; store.set('catalog_lang', lang);
+  const u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(null, '', u);
+  render();
+}));
+lang = pickLang();
+render();
 </script>
 </body>
 </html>
