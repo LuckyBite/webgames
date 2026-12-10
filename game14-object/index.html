@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Объект 14. Квартира 41</title>
+<style>
+  :root {
+    --osd: #d9d6c8;                       /* серо-белый, как надписи видеокамеры */
+    --osd-dim: rgba(217, 214, 200, .3);
+    --plate: rgba(0, 0, 0, .55);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; width: 100%; height: 100%;
+    background: #000; overflow: hidden; overscroll-behavior: none;
+  }
+  body {
+    position: fixed; inset: 0;
+    font: 12px/1.35 ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", "Courier New", monospace;
+    color: var(--osd);
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+
+  #view {
+    position: fixed; inset: 0; display: block;
+    width: 100vw; height: 100vh; height: 100dvh;
+    background: #000;
+    image-rendering: crisp-edges; image-rendering: pixelated;
+    touch-action: none; outline: none;
+  }
+
+  /* слой интерфейса не ловит касания, их ловят только кнопки */
+  #ui {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding:
+      max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    pointer-events: none;
+    text-shadow: 0 0 2px #000, 0 1px 0 #000;
+  }
+  #top { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  #bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  #bar button {
+    pointer-events: auto; touch-action: manipulation;
+    min-height: 40px; padding: 0 11px;
+    font: inherit; letter-spacing: .02em; white-space: nowrap;
+    color: var(--osd); background: var(--plate);
+    border: 1px solid var(--osd-dim); border-radius: 0;
+    text-shadow: none; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+  }
+  #bar button[aria-pressed="true"] { color: #0b0c0b; background: rgba(217, 214, 200, .86); border-color: var(--osd); }
+  #bar button:focus-visible { outline: 1px dashed var(--osd); outline-offset: 2px; }
+
+  /* надписи камеры наблюдения */
+  #cctv { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 13px; letter-spacing: .06em; }
+  #cctv .r { text-align: right; }
+  #cctv .rec { display: inline-flex; align-items: center; gap: 6px; }
+  #cctv .rec i { width: 8px; height: 8px; border-radius: 50%; background: var(--osd); animation: blink 1.2s steps(1, end) infinite; }
+  @keyframes blink { 50% { opacity: .12; } }
+  @media (prefers-reduced-motion: reduce) { #cctv .rec i { animation: none; } }
+
+  #bottom { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  #hint { align-self: center; max-width: 100%; text-align: center; padding: 3px 8px; background: var(--plate); }
+  #readout { align-self: flex-start; min-height: 1.35em; font-size: 11px; opacity: .8; white-space: nowrap; }
+
+  /* след пальца: кольцо там, где он опустился */
+  #stick {
+    position: fixed; left: 0; top: 0; width: 112px; height: 112px;
+    border: 1px solid var(--osd-dim); border-radius: 50%;
+    pointer-events: none; will-change: transform;
+  }
+  #stick-knob {
+    position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+    border-radius: 50%; background: rgba(217, 214, 200, .22);
+    will-change: transform;
+  }
+
+  /* пока на экране личное дело или акт, кнопки игры не нужны */
+  body.paper #ui { visibility: hidden; }
+
+  /* стендовое (кнопки камер, показания) видно только с lab=1 */
+  #ui:not(.lab) .labonly { display: none !important; }
+
+  /* ---------- игра: прицел, подсказка действия, подписи, бумаги ---------- */
+  #game { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+  #game.nohud #cross, #game.nohud #prompt, #game.nohud #sub { display: none !important; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .12s linear; }
+  #cross {
+    position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
+    background: var(--osd); opacity: .55; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6);
+  }
+  #prompt {
+    position: absolute; left: 50%; top: 58%; transform: translateX(-50%);
+    pointer-events: auto; touch-action: manipulation;
+    min-height: 44px; padding: 0 16px; max-width: 92vw;
+    font: inherit; font-size: 14px; letter-spacing: .04em; white-space: nowrap;
+    color: var(--osd); background: var(--plate);
+    border: 1px solid var(--osd-dim); border-radius: 0; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+  }
+  #sub {
+    position: absolute; left: 50%; bottom: max(64px, calc(env(safe-area-inset-bottom) + 64px)); transform: translateX(-50%);
+    max-width: min(92vw, 640px); padding: 5px 12px; text-align: center;
+    font-size: 15px; line-height: 1.4; background: rgba(0, 0, 0, .62);
+    text-shadow: 0 1px 0 #000;
+  }
+
+  /* белая вспышка: фотоаппарат, нашатырь */
+  #flash { position: absolute; inset: 0; background: #e9e6da; opacity: 0; }
+  /* индикатор ИВ-2: стрелочный прибор в углу */
+  #gauge {
+    position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(46px, calc(env(safe-area-inset-bottom) + 46px));
+    width: 92px; padding: 6px 6px 3px; text-align: center; font-size: 10px; letter-spacing: .1em;
+    color: var(--osd); background: rgba(0, 0, 0, .6); border: 1px solid var(--osd-dim);
+  }
+  #gauge .dial {
+    position: relative; height: 40px; overflow: hidden; margin-bottom: 2px;
+    border-bottom: 1px solid var(--osd-dim);
+    background: repeating-conic-gradient(from -62deg at 50% 100%, var(--osd-dim) 0 1deg, transparent 1deg 15.5deg);
+  }
+  #gauge i { position: absolute; left: 50%; bottom: 0; width: 2px; height: 36px; margin-left: -1px; background: var(--osd); transform-origin: 50% 100%; transform: rotate(-62deg); }
+  #game.nohud #gauge { display: none !important; }
+
+  /* бумаги: личное дело, акт, записки, журнал */
+  #card, #read, #journal {
+    position: absolute; inset: 0; pointer-events: auto;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    overflow: auto; touch-action: pan-y;
+  }
+  #card { background: rgba(0, 0, 0, .86); }
+  #read, #journal { background: rgba(0, 0, 0, .7); cursor: pointer; }
+  .sheet, .note {
+    --ink: #2b2722; --paper: #cbc2a9;
+    position: relative; width: min(100%, 560px); max-height: 100%; overflow: auto; margin: auto;
+    padding: 22px 26px 20px; color: var(--ink); background: var(--paper);
+    background-image: repeating-linear-gradient(0deg, rgba(60, 50, 30, .05) 0 1px, transparent 1px 3px);
+    box-shadow: 0 0 0 1px #8f8872, 0 14px 40px rgba(0, 0, 0, .7);
+    font: 14px/1.45 "Courier New", Courier, ui-monospace, monospace;
+    text-shadow: none; -webkit-user-select: none; user-select: none;
+  }
+  .sheet .org { font-size: 11px; letter-spacing: .08em; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+  .sheet h1 { margin: 12px 0 10px; font-size: 20px; letter-spacing: .06em; font-weight: 700; }
+  .sheet h2 { margin: 14px 0 4px; font-size: 12px; letter-spacing: .14em; font-weight: 700; border-bottom: 1px solid rgba(43, 39, 34, .45); }
+  .sheet p, .note p { margin: 6px 0; }
+  .sheet .row { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; border-bottom: 1px dotted rgba(43, 39, 34, .5); padding: 2px 0; }
+  .sheet .row .k { opacity: .8; }
+  .sheet .row .v { text-align: right; font-weight: 700; }
+  .sheet .gone { color: #7c2a22; font-weight: 700; letter-spacing: .12em; }
+  .sheet .small, .note .small { font-size: 12px; opacity: .8; }
+  .sheet .stamp {
+    position: absolute; right: 20px; top: 34px; transform: rotate(-9deg);
+    padding: 3px 12px; font-size: 26px; font-weight: 700; letter-spacing: .16em;
+    color: #7c2a22; border: 3px solid #7c2a22; opacity: .82; mix-blend-mode: multiply;
+  }
+  .sheet .stamp.ok { color: #2f4a3a; border-color: #2f4a3a; }
+  .sheet .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .sheet button {
+    min-height: 44px; padding: 0 16px; font: inherit; font-weight: 700; letter-spacing: .04em;
+    color: var(--paper); background: var(--ink); border: 2px solid var(--ink); border-radius: 0; cursor: pointer;
+    touch-action: manipulation; -webkit-appearance: none; appearance: none;
+  }
+  .sheet button.quiet { color: var(--ink); background: transparent; }
+  .sheet button:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
+  .sheet button:disabled { opacity: .45; cursor: default; }
+  .sheet .warn { font-weight: 700; border-left: 3px solid var(--ink); padding-left: 8px; }
+  .sheet .items { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .sheet .item { padding: 7px 9px 9px; border: 1px solid rgba(43, 39, 34, .55); }
+  .sheet .item.on { background: rgba(43, 39, 34, .09); border-width: 2px; }
+  .sheet .item .row { border-bottom: 0; }
+  .sheet .item .name { text-align: left; }
+  .sheet .item p { margin: 3px 0 7px; }
+  .sheet .item button { min-height: 38px; font-size: 13px; }
+  .sheet > .item { margin-top: 10px; }
+  .note { width: min(100%, 460px); transform: rotate(-.6deg); }
+  .note .ttl { font-size: 12px; letter-spacing: .12em; font-weight: 700; border-bottom: 1px solid rgba(43, 39, 34, .45); padding-bottom: 4px; margin-bottom: 8px; }
+  .note .who { margin-top: 12px; font-size: 11px; letter-spacing: .06em; opacity: .75; }
+  .note .hand, .note .sign { font-family: "Segoe Script", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-size: 15px; line-height: 1.5; }
+  .note .sign { margin-top: 8px; text-align: right; font-size: 12px; opacity: .8; }
+  .note .close { margin-top: 14px; font-size: 11px; opacity: .6; text-align: center; }
+  .note.book { transform: none; background-image: repeating-linear-gradient(0deg, transparent 0 22px, rgba(43, 60, 90, .22) 22px 23px); }
+  @media (max-height: 460px) {
+    .sheet, .note { padding: 12px 16px; font-size: 12.5px; }
+    .sheet h1 { font-size: 16px; margin: 6px 0; }
+    .sheet .stamp { font-size: 18px; top: 20px; right: 14px; }
+    #prompt { top: 62%; }
+  }
+
+  /* ошибки: красным по чёрному, поверх всего */
+  #err {
+    position: fixed; left: 0; top: 0; right: 0; z-index: 1000;
+    max-height: 100%; margin: 0; padding: 10px 12px; overflow: auto;
+    font: 12px/1.4 ui-monospace, Consolas, "Courier New", monospace;
+    color: #ff4a3d; background: #000;
+    white-space: pre-wrap; word-break: break-word;
+    -webkit-user-select: text; user-select: text;
+  }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="ui">
+  <div id="top">
+    <div id="bar">
+      <button type="button" id="btn-fp" class="labonly" aria-pressed="false">От первого лица</button>
+      <button type="button" id="btn-iso" class="labonly" aria-pressed="false">Изометрия</button>
+      <button type="button" id="btn-cctv" class="labonly" aria-pressed="false">Камеры</button>
+      <button type="button" id="btn-light" aria-pressed="false">Фонарик</button>
+      <button type="button" id="btn-journal" hidden>Журнал</button>
+      <button type="button" id="btn-sound" aria-pressed="false">Звук</button>
+      <button type="button" id="btn-film" class="labonly" aria-pressed="false">Плёнка</button>
+    </div>
+    <div id="cctv" hidden>
+      <div class="l">
+        <div>ОБЪЕКТ 14</div>
+        <div><span id="cctv-name"></span> <span id="cctv-zone"></span></div>
+      </div>
+      <div class="r">
+        <div id="cctv-clock"></div>
+        <div class="rec"><i></i>ЗАПИСЬ</div>
+      </div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div id="hint"></div>
+    <div id="readout" class="labonly"></div>
+  </div>
+  <div id="stick" hidden><div id="stick-knob"></div></div>
+</div>
+
+<div id="game">
+  <div id="fade"></div>
+  <div id="flash"></div>
+  <div id="cross" hidden></div>
+  <button type="button" id="prompt" hidden></button>
+  <div id="sub" hidden></div>
+  <div id="gauge" hidden><div class="dial"><i id="gauge-needle"></i></div><b>ИВ-2</b></div>
+  <section id="read" hidden></section>
+  <section id="journal" hidden></section>
+  <section id="card" hidden></section>
+</div>
+
+<pre id="err" hidden></pre>
+
+<script>
+// Показ ошибок. Обычный скрипт до модулей, чтобы поймать и сбой их загрузки.
+(function () {
+  var seen = {}, count = 0;
+  function show(text) {
+    text = String(text || 'Неизвестная ошибка');
+    // одна и та же ошибка может прийти и событием, и исключением: сверяем по первой строке
+    var key = text.replace(/^(Uncaught )?(\w*Error: )?/, '').split('\n')[0].slice(0, 160);
+    if (seen[key]) return;
+    seen[key] = 1;
+    var root = document.documentElement;
+    if (!root.dataset.error) root.dataset.error = text.slice(0, 300);
+    if (++count > 12) return;
+    var box = document.getElementById('err');
+    box.hidden = false;
+    box.textContent += (box.textContent ? '\n\n' : '') + text;
+    if (window.console) console.error(text);
+  }
+  function fmt(e) {
+    if (!e) return '';
+    if (e.stack) return String(e.stack).indexOf(e.message) >= 0 ? e.stack : e.message + '\n' + e.stack;
+    return String(e.message || e);
+  }
+  window.__showError = show;
+  window.addEventListener('error', function (e) {
+    var el = e.target;
+    if (el && el !== window && (el.src || el.href)) { show('Не загрузился файл: ' + (el.src || el.href)); return; }
+    var where = e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '';
+    show(fmt(e.error) || (e.message || 'Ошибка скрипта') + where);
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { show(fmt(e.reason) || 'Необработанный отказ'); });
+  window.addEventListener('ps1-error', function (e) { show(e.detail); });
+})();
+</script>
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
