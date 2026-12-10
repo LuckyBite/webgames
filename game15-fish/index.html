@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Дёру!</title>
+<!-- Модули: sim.js (вся логика, без DOM), render.js (three.js сцена), эта страница (ввод и интерфейс) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Rubik:wght@800;900&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<style>
+  :root { --ink:#10242f; --paper:#fff4d6; --coral:#ff5a5f; --sun:#ffc233; --mint:#3ddc84; --sea:#27b3cf; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#1696bb; color:var(--ink);
+    font-family:"Nunito","Trebuchet MS",system-ui,sans-serif; font-weight:700; touch-action:none; user-select:none; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .lil { font-family:"Rubik","Arial Black",sans-serif; font-weight:900; }
+
+  /* HUD */
+  #hud { position:fixed; inset:0; pointer-events:none; padding:max(12px,env(safe-area-inset-top)) 14px 12px; transition:opacity .3s; }
+  body.intro #hud, body.menu #hud, body.over #hud { opacity:0; }
+  #score { display:inline-block; background:var(--paper); border:4px solid var(--ink); border-radius:18px; padding:6px 16px 6px;
+    box-shadow:4px 4px 0 var(--ink); transform:rotate(-2deg); }
+  #score { --heat:0; }
+  #sc { font-family:"Rubik",sans-serif; font-size:calc(clamp(30px,6vw,42px) * (1 + var(--heat) * .4)); line-height:1; display:block; min-width:2.2ch; transform-origin:left center; }
+  #score.hot #sc { animation:shake .16s infinite alternate; }
+  @keyframes shake { from { transform:translate(0,0) skewX(-6deg); } to { transform:translate(1.5px,-1px) skewX(-9deg); } }
+  body.paused #score.hot #sc, body.paused #lives i { animation-play-state:paused !important; }
+  @keyframes streak { to { transform:translateY(450px); } }
+  #lives { display:flex; gap:5px; }
+  #lives i { flex:1; height:22px; background:#ff5a5f; border:4px solid var(--ink); border-radius:8px; box-shadow:3px 3px 0 var(--ink); transition:background .2s, transform .2s; }
+  #lives i.off { background:var(--paper); box-shadow:none; transform:translate(2px,2px); opacity:.6; }
+  #lives.last i:not(.off) { animation:pulse .3s infinite alternate; }
+  #healbar { height:8px; margin-top:6px; background:var(--paper); border:3px solid var(--ink); border-radius:6px; overflow:hidden; opacity:0; transition:opacity .2s; }
+  #healbar.on { opacity:1; }
+  #danger { position:absolute; top:max(12px,env(safe-area-inset-top)); right:14px; width:min(40vw,230px); }
+  #danger .lab { display:flex; align-items:center; gap:6px; justify-content:flex-end; font-family:"Rubik",sans-serif; font-size:16px; color:#fff;
+    -webkit-text-stroke:5px var(--ink); paint-order:stroke fill; margin-bottom:3px; }
+  #danger svg { width:34px; height:20px; }
+  #bar { height:20px; background:var(--paper); border-radius:12px; overflow:hidden; border:4px solid var(--ink); box-shadow:3px 3px 0 var(--ink); }
+  #fill { height:100%; width:0%; background:#3ddc84; transition:width .15s; }
+  #pips i { display:inline-block; width:20px; height:20px; border-radius:50%; background:#ff5a5f; border:3px solid var(--ink); margin-left:4px; vertical-align:middle; box-shadow:2px 2px 0 var(--ink); }
+  #pips i.off { background:#fff; opacity:.5; box-shadow:none; }
+  #danger .sub { font-size:12px; font-weight:800; color:#fff; -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; text-align:right; margin-top:2px; }
+  #fill.low { background:repeating-linear-gradient(135deg,#ff5a5f 0 12px,#ff9b9e 12px 24px); animation:pulse .3s infinite alternate; }
+  @keyframes pulse { to { filter:brightness(1.35); } }
+
+  /* подсказки и субтитры */
+  .bubble { position:fixed; left:50%; transform:translateX(-50%); max-width:min(90vw,520px); background:#fff; border:4px solid var(--ink); border-radius:22px;
+    padding:10px 18px; box-shadow:5px 5px 0 var(--ink); text-align:center; font-size:clamp(17px,3.8vw,22px); pointer-events:none; opacity:0; transition:opacity .2s, transform .2s; }
+  .bubble.on { opacity:1; }
+  .bubble::after { content:""; position:absolute; left:50%; bottom:-17px; width:20px; height:20px; background:#fff; border:4px solid var(--ink);
+    border-top:0; border-left:0; transform:translateX(-50%) rotate(45deg); }
+  #pauseBtn { position:fixed; left:50%; top:max(10px,env(safe-area-inset-top)); transform:translateX(-50%); z-index:7; width:46px; height:40px; padding:0; font-size:15px; letter-spacing:-2px; border-radius:14px; box-shadow:0 4px 0 var(--ink); display:none; }
+  #pauseBtn { background:var(--paper); border:4px solid var(--ink); display:none; gap:6px; align-items:center; justify-content:center; }
+  #pauseBtn span { width:6px; height:18px; background:var(--ink); border-radius:2px; display:block; }
+  body.play #pauseBtn { display:flex; }
+  #sndBtn { position:fixed; left:max(10px,env(safe-area-inset-left)); bottom:max(10px,env(safe-area-inset-bottom)); z-index:9; width:44px; height:40px; padding:0; margin:0; background:var(--paper); border:4px solid var(--ink); border-radius:14px; box-shadow:0 4px 0 var(--ink); display:flex; align-items:center; justify-content:center; opacity:.9; }
+  #sndBtn svg { width:22px; height:22px; fill:var(--ink); stroke:var(--ink); }
+  #sndBtn .x { display:none; } #sndBtn.off .w { display:none; } #sndBtn.off .x { display:block; }
+  body.intro #sndBtn { display:none; }
+  #count { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:8; pointer-events:none; font-family:"Rubik",sans-serif; font-weight:900; font-size:clamp(120px,28vw,260px); color:#fff; -webkit-text-stroke:10px var(--ink); paint-order:stroke fill; }
+  #count.on { display:flex; }
+  #count b { animation:pop .5s ease-out; } @keyframes pop { from { transform:scale(1.6); opacity:0; } }
+  #zone { position:fixed; left:50%; top:7%; transform:translateX(-50%) scale(.6) rotate(-2deg); text-align:center; opacity:0; pointer-events:none; z-index:6; transition:opacity .4s, transform .4s; }
+  #zone.on { opacity:1; transform:translateX(-50%) scale(1) rotate(-2deg); }
+  #zone small { display:block; font:800 18px "Nunito",sans-serif; color:#fff; -webkit-text-stroke:5px var(--ink); paint-order:stroke fill; letter-spacing:.12em; text-transform:uppercase; }
+  #zone b { display:block; font:900 clamp(28px,6vw,46px)/1.05 "Rubik",sans-serif; color:var(--sun); -webkit-text-stroke:9px var(--ink); paint-order:stroke fill; text-shadow:0 5px 0 var(--ink); }
+  /* подсказки: небольшая всплывайка у левого края, центр экрана свободен */
+  #toast { top:24%; left:12px; max-width:min(250px,42vw); transform:translateX(-120%) rotate(-1deg); transition:opacity .25s, transform .35s cubic-bezier(.2,1.2,.4,1); font-size:15px; line-height:1.3; padding:10px 14px; border-width:3px; border-radius:16px; text-align:left; }
+  #toast.on { transform:translateX(0) rotate(-1deg); }
+  #toast::after { display:none; }
+  /* значок «i» в углу, как наклейка поверх облачка */
+  #toast { padding-left:22px; margin-left:12px; }
+  #toast::before { content:"i"; position:absolute; left:-16px; top:-16px; width:32px; height:32px; border-radius:50%; background:var(--sea); color:#fff; border:3px solid var(--ink); box-shadow:2px 2px 0 var(--ink); display:flex; align-items:center; justify-content:center;
+    font-family:"Rubik",sans-serif; font-weight:900; font-size:19px; line-height:1; font-style:italic; transform:rotate(-12deg); -webkit-text-stroke:0; }
+  #cap { bottom:12%; transform:translateX(-50%) rotate(1deg); }
+  #cap b { font-family:"Rubik",sans-serif; font-weight:900; color:var(--coral); margin-right:6px; }
+  #skip { position:fixed; right:14px; bottom:max(14px,env(safe-area-inset-bottom)); display:none; font-size:15px; padding:6px 16px; }
+  body.intro #skip { display:block; }
+
+  #flash { position:fixed; inset:0; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center,rgba(255,60,60,0) 45%,rgba(255,60,60,.6)); }
+  #flash.boom { background:radial-gradient(ellipse at center,rgba(255,190,60,.55),rgba(255,120,20,.0) 70%); }
+  #flash.on { animation:fl .45s ease-out; }
+  @keyframes fl { from { opacity:1; } to { opacity:0; } }
+
+  /* экраны */
+  .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .screen.hidden { display:none; }
+  .card { background:var(--paper); border:5px solid var(--ink); border-radius:26px; padding:20px 24px 22px; width:min(92vw,470px); text-align:center;
+    box-shadow:8px 8px 0 var(--ink); transform:rotate(-1.2deg); animation:drop .5s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes drop { from { transform:translateY(-40px) rotate(4deg) scale(.9); opacity:0; } }
+  h1 { margin:0; font-family:"Rubik",sans-serif; font-weight:900; font-size:clamp(58px,16vw,92px); line-height:.95; color:var(--sun);
+    -webkit-text-stroke:10px var(--ink); paint-order:stroke fill; text-shadow:0 6px 0 var(--ink); transform:rotate(-3deg); letter-spacing:.01em; }
+  h2 { margin:0 0 4px; font-family:"Rubik",sans-serif; font-weight:900; font-size:clamp(40px,11vw,60px); color:var(--coral);
+    -webkit-text-stroke:8px var(--ink); paint-order:stroke fill; text-shadow:0 5px 0 var(--ink); }
+  .tag { margin:14px 0 12px; font-size:clamp(17px,4vw,20px); color:var(--sea); font-weight:700; }
+  .txt { margin:0 0 14px; font-size:clamp(15px,3.8vw,18px); line-height:1.3; }
+  .keys { display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:center; margin:0 0 16px; font-size:14px; opacity:.8; }
+  .keys b { background:#fff; border:2px solid var(--ink); border-radius:8px; padding:0 7px; margin-right:4px; font-weight:700; }
+  .touch-only { display:none; }
+  @media (pointer:coarse) { .touch-only { display:flex; } .kb-only { display:none; } }
+  button { font-family:"Rubik",sans-serif; font-weight:900; font-size:clamp(22px,5.5vw,28px); letter-spacing:.02em; color:#fff; background:var(--coral);
+    -webkit-text-stroke:0; border:4px solid var(--ink); border-radius:18px; padding:8px 34px 10px; cursor:pointer; box-shadow:0 6px 0 var(--ink);
+    text-shadow:0 2px 0 rgba(0,0,0,.25); pointer-events:auto; transition:transform .08s, box-shadow .08s; }
+  button:hover { transform:translateY(-2px) rotate(-1deg); }
+  button:active { transform:translateY(5px); box-shadow:0 1px 0 var(--ink); }
+  button.small { font-size:16px; padding:4px 16px 6px; background:var(--paper); color:var(--ink); text-shadow:none; box-shadow:0 4px 0 var(--ink); }
+  .big { font-family:"Rubik",sans-serif; font-size:clamp(54px,14vw,84px); line-height:1; margin:4px 0; color:var(--sea); -webkit-text-stroke:8px var(--ink); paint-order:stroke fill; text-shadow:0 5px 0 var(--ink); }
+  .row { display:flex; justify-content:space-around; margin:12px 0 16px; font-size:15px; }
+  .row div b { display:block; font-family:"Rubik",sans-serif; font-weight:900; font-size:28px; }
+  #newbest { color:var(--coral); font-weight:700; height:24px; margin:0; font-size:18px; }
+  #bestMenu { margin:12px 0 0; font-size:15px; opacity:.8; }
+  @media (orientation:landscape) and (max-height:480px) {
+    .card { padding:10px 18px 14px; } h1 { font-size:54px; -webkit-text-stroke:7px var(--ink); } .tag { margin:2px 0 6px; } .txt { margin-bottom:8px; }
+    .keys { margin-bottom:8px; } .row { margin:6px 0 10px; } .big { font-size:48px; } #toast { top:20%; } #cap { bottom:6%; }
+  }
+</style>
+</head>
+<body class="menu">
+<canvas id="c"></canvas>
+<div id="flash"></div>
+<div id="hud">
+  <div id="score"><span id="sc">0</span></div>
+  <div id="danger">
+    <div class="lab"><span data-t="txt.reserve">Запас</span></div>
+    <div id="lives"></div>
+    <div id="healbar"><div id="fill"></div></div>
+    <div class="sub" data-t="txt.reserveSub">червячки лечат</div>
+  </div>
+</div>
+<div id="toast" class="bubble"></div>
+<div id="zone"><small></small><b></b></div>
+<button id="sndBtn" type="button" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button id="pauseBtn" type="button" aria-label="Пауза"><span></span><span></span></button>
+<div id="cap" class="bubble"></div>
+<button id="skip" class="small" data-t="txt.skip">Пропустить</button>
+
+<div id="menu" class="screen">
+  <div class="card">
+    <h1 data-t="txt.title">Дёру!</h1>
+    <p class="tag" data-t="txt.tag">Рыбья погоня</p>
+    <p class="txt" data-t="txt.intro"></p>
+    <button id="startBtn" data-t="txt.start">Плыть</button>
+    <p id="bestMenu"></p>
+  </div>
+</div>
+
+<div id="count"><b></b></div>
+<div id="pauseScr" class="screen hidden">
+  <div class="card">
+    <h2 data-t="txt.pause">Пауза</h2>
+    <button id="resumeBtn" data-t="txt.resume">Продолжить</button>
+  </div>
+</div>
+
+<div id="over" class="screen hidden">
+  <div class="card">
+    <h2 data-t="txt.over">Чавк!</h2>
+    <p id="newbest"></p>
+    <div class="big" id="finalScore">0</div>
+    <div class="row">
+      <div><b id="fDist">0</b><span data-t="txt.meters">метров</span></div>
+      <div><b id="fFish">0</b><span data-t="txt.wormsEnd">Червячков</span></div>
+      <div><b id="fBest">0</b><span data-t="txt.record">рекорд</span></div>
+    </div>
+    <button id="againBtn" data-t="txt.again">Ещё раз</button>
+  </div>
+</div>
+
+<script type="module">
+import { createSim, KIND, zoneAt } from './sim.js';
+import { TUNE, DEFAULTS, SCHEMA } from './tune.js';
+import { openLab } from './lab.js';
+import { Sound } from './audio.js';
+import { createView, INTRO_LEN } from './render.js';
+
+const $ = (id) => document.getElementById(id);
+const sim = createSim();
+const view = createView($('c'));
+let mode = 'menu';   // menu | intro | play | over
+let overAt = 0, best = 0, last = performance.now(), acc = 0, introT = 0, capIdx = -1, introPlayed = false;
+try { best = +localStorage.getItem('fishrun.best') || 0; } catch (e) {}
+$('bestMenu').textContent = best ? `Рекорд: ${best}` : '';
+const setMode = (m) => { mode = m; document.body.className = m; };
+try { document.fonts.load('900 40px "Rubik"'); document.fonts.load('700 20px "Nunito"'); } catch (e) {}
+
+// вступление: что было до погони
+let CAPS = [];
+function applyTexts() {
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = TUNE[el.dataset.t];
+  CAPS = [[0.2, '', TUNE['txt.cap1']], [2.4, 'Рыба:', TUNE['txt.cap2']], [3.5, 'Акула:', TUNE['txt.cap3']], [4.6, 'Рыба:', TUNE['txt.cap4']]];
+  HINTS = { low: TUNE['txt.hintLow'], high: TUNE['txt.hintHigh'], full: TUNE['txt.hintFull'], blink: TUNE['txt.hintBlink'], move: TUNE['txt.hintMove'], swing: TUNE['txt.hintSwing'], mine: TUNE['txt.hintMine'] };
+  MILES = [[TUNE['ms.d1'], TUNE['txt.m200']], [TUNE['ms.d2'], TUNE['txt.m500']], [TUNE['ms.d3'], TUNE['txt.m900']], [TUNE['ms.d4'], TUNE['txt.m1400']], [TUNE['ms.d5'], TUNE['txt.m2000']], [TUNE['ms.d6'], TUNE['txt.m6']], [TUNE['ms.d7'], TUNE['txt.m7']]];
+}
+
+function beginPlay() {
+  $('toast').classList.remove('on'); toastT = 0;
+  Sound.music(true); Sound.duck(1); Sound.hold(false); chompDone = false; eatStreak = 0;
+  sim.reset(); hinted.clear(); milesDone = 0; zoneShown = 0; lastToastAt = -99; setPause(false); $('zone').classList.remove('on');
+  setMode('play');
+  $('cap').classList.remove('on');
+  $('menu').classList.add('hidden'); $('over').classList.add('hidden');
+}
+function start() {
+  if (introPlayed) { beginPlay(); return; }
+  introPlayed = true; sim.reset(); Sound.music(true); Sound.duck(0.55);
+  introT = 0; capIdx = -1;
+  setMode('intro');
+  $('menu').classList.add('hidden'); $('over').classList.add('hidden');
+}
+function finish() {
+  setMode('over'); overAt = performance.now(); Sound.play('caught', { vol: 0.9 }); Sound.duck(0.3);
+  const sc = sim.score(), isBest = sc > best;
+  if (isBest) { best = sc; try { localStorage.setItem('fishrun.best', String(best)); } catch (e) {} }
+  $('finalScore').textContent = sc;
+  $('fDist').textContent = Math.floor(sim.state.dist);
+  $('fFish').textContent = sim.state.eaten;
+  $('fBest').textContent = best;
+  $('newbest').textContent = isBest && sc > 0 ? TUNE['txt.newBest'] : '';
+  setTimeout(() => { if (mode === 'over') $('over').classList.remove('hidden'); }, 1700);
+}
+
+// подсказки: один раз на каждый вид препятствия
+const hinted = new Set();
+let HINTS = {};
+// вехи погони: короткие шутки по ходу забега
+let MILES = [];
+applyTexts();
+let milesDone = 0;
+let toastT = 0;
+function toast(msg, sec = TUNE['ui.toastSec']) {
+  lastToastAt = sim.state.t; $('toast').textContent = msg; $('toast').classList.add('on'); toastT = sec; }
+let paused = false, lastToastAt = -99;
+function setPause(on) {
+  if (mode !== 'play' && on) return;
+  if (!on && paused && TUNE['ui.countdown'] > 0) { if (countT > 0) return; $('pauseScr').classList.add('hidden'); countT = TUNE['ui.countdown']; countShown = 0; return; }
+  if (on !== paused) Sound.play('pause', { vol: 0.7 });
+  Sound.hold(on);
+  paused = on; countT = 0; $('count').classList.remove('on'); $('pauseScr').classList.toggle('hidden', !on); document.body.classList.toggle('paused', on);
+}
+let countT = 0, countShown = 0;
+// звуки событий забега: читаем события до того, как их заберёт отрисовка
+let chompDone = false, eatStreak = 0, lastEatAt = -9;
+function playEvents() {
+  const s = sim.state;
+  for (const e of s.events) {
+    if (e.type === 'jump') Sound.play('jump', { vol: 0.5, rate: 1.2 });
+    else if (e.type === 'dive') Sound.play('jump', { vol: 0.5, rate: 0.7 });
+    else if (e.type === 'eat') { eatStreak = s.t - lastEatAt < 1.2 ? Math.min(10, eatStreak + 1) : 0; lastEatAt = s.t; Sound.play('eat', { vol: 0.4, rate: 1 + eatStreak * 0.06 }); }
+    else if (e.type === 'heal') Sound.play('heal', { vol: 0.8 });
+    else if (e.type === 'hit') { if (e.kind === 'mine') Sound.play('boom', { vol: 0.9 }); else Sound.play('hit', { vol: 1, rate: 0.6, lp: 1400 }); }
+  }
+  if (mode === 'over' && !chompDone && s.overT >= 0.62) { chompDone = true; Sound.play('chomp', { vol: 0.9, rate: 0.85 }); }
+}
+function tickCount(dt) {
+  if (countT <= 0) return;
+  countT -= dt;
+  if (countT <= 0) { paused = false; Sound.hold(false); $('count').classList.remove('on'); document.body.classList.remove('paused'); return; }
+  const n = Math.ceil(countT);
+  if (n !== countShown) { countShown = n; Sound.play('tick', { vol: 0.8, rate: 0.8 }); const b = $('count').firstChild; b.textContent = n; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+  $('count').classList.add('on');
+}
+const canToast = () => sim.state.t - lastToastAt >= TUNE['ui.toastGap'] && zoneT <= 0;
+let zoneShown = 0, zoneT = 0;
+function showZone(z) {
+  $('zone').firstChild.textContent = `${TUNE['txt.zoneWord']} ${z + 1}`; $('zone').lastChild.textContent = TUNE['txt.zone' + z];
+  $('zone').classList.add('on'); zoneT = TUNE['ui.zoneSec']; Sound.play('zone', { vol: 0.7 }); lastToastAt = sim.state.t + TUNE['ui.zoneSec'] - TUNE['ui.toastGap'];
+}
+function checkHints() {
+  const s = sim.state;
+  const z = zoneAt(s.dist); if (z !== zoneShown) { zoneShown = z; showZone(z); }
+  // новинка: подсказка ровно тогда, когда препятствие впервые показалось из тумана, поверх любой другой
+  for (const o of s.obstacles) {
+    const type = KIND[o.kind].hint || KIND[o.kind].type;
+    if (hinted.has(type)) continue;
+    const d = s.pz - o.z;
+    if (d > 0 && d < TUNE['ui.hintDist']) { hinted.add(type); toast(HINTS[type]); return; }
+  }
+  if (toastT > 0 || !canToast()) return;
+  if (milesDone < MILES.length && s.dist >= MILES[milesDone][0]) { toast(MILES[milesDone][0] + ' м. ' + MILES[milesDone][1]); milesDone++; }
+}
+
+// ввод
+addEventListener('keydown', (e) => {
+  if (e.repeat || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+  if (mode === 'play' && (e.code === 'KeyP' || e.key === 'Escape')) { e.preventDefault(); if (countT <= 0) setPause(!paused); return; }
+  if (paused) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setPause(false); } return; }
+  const k = e.key;
+  if (mode === 'menu') { if (k === ' ' || k === 'Enter') { e.preventDefault(); start(); } return; }
+  if (mode === 'intro') { if (k === ' ' || k === 'Enter' || k === 'Escape') { e.preventDefault(); beginPlay(); } return; }
+  if (mode === 'over') { if ((k === ' ' || k === 'Enter' || k === 'r' || k === 'R') && performance.now() - overAt > 1800) { e.preventDefault(); beginPlay(); } return; }
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') sim.left();
+  else if (k === 'ArrowRight' || k === 'd' || k === 'D') sim.right();
+  else if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' ') { e.preventDefault(); sim.jump(); }
+  else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); sim.dive(); }
+});
+$('startBtn').onclick = start;
+const sndBtn = $('sndBtn'); sndBtn.classList.toggle('off', Sound.muted);
+sndBtn.onclick = () => { Sound.setMuted(!Sound.muted); sndBtn.classList.toggle('off', Sound.muted); sndBtn.blur(); };
+for (const id of ['startBtn', 'againBtn', 'resumeBtn', 'skip']) $(id).addEventListener('click', () => Sound.play('click', { vol: 0.7 }));
+$('pauseBtn').onclick = () => { if (!paused) setPause(true); };
+$('resumeBtn').onclick = () => setPause(false);
+addEventListener('blur', () => { if (mode === 'play' && !document.getElementById('lab')) setPause(true); });
+$('againBtn').onclick = beginPlay;
+$('skip').onclick = beginPlay;
+
+let tx = 0, ty = 0, tracking = false;
+addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; tx = t.clientX; ty = t.clientY; tracking = true; }, { passive: true });
+addEventListener('touchmove', (e) => {
+  if (!tracking || mode !== 'play') return;
+  const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
+  if (Math.abs(dx) > Math.abs(dy)) dx > 0 ? sim.right() : sim.left();
+  else dy < 0 ? sim.jump() : sim.dive();
+  tracking = false;
+}, { passive: true });
+addEventListener('touchend', () => { tracking = false; }, { passive: true });
+addEventListener('resize', () => view.resize());
+
+function updateHud() {
+  const s = sim.state;
+  $('sc').textContent = sim.score();
+  const base = TUNE['diff.speedStart'], heat = Math.max(0, Math.min(1, (s.speed - base) / Math.max(1, TUNE['diff.speedExtra'])));
+  const sc = $('score'); sc.style.setProperty('--heat', heat.toFixed(3)); sc.classList.toggle('hot', heat > 0.75);
+  const mixc = (a, b) => Math.round(a + (b - a) * heat); $('sc').style.color = `rgb(${mixc(16, 255)},${mixc(36, 59)},${mixc(47, 48)})`;
+  const max = TUNE['hit.max'], hits = Math.min(max, s.hitTimes.length), box = $('lives');
+  if (box.children.length !== max) { box.innerHTML = '<i></i>'.repeat(max); }
+  for (let i = 0; i < max; i++) box.children[i].classList.toggle('off', i >= max - hits);
+  box.classList.toggle('last', hits >= max - 1);
+  $('healbar').classList.toggle('on', hits > 0);
+  $('fill').style.width = ((s.eaten % TUNE['hit.wormsPerHeal']) / TUNE['hit.wormsPerHeal'] * 100) + '%';
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (document.hidden) return;
+  if (mode === 'play' || mode === 'over') {
+    tickCount(dt);
+    if (!paused) { acc += dt * TUNE['dev.timeScale']; while (acc >= 1 / 60) { sim.update(1 / 60); acc -= 1 / 60; } }
+    if (mode === 'play' && sim.state.over) finish();
+    if (mode === 'play' && !paused) checkHints();
+    updateHud();
+    playEvents();
+    view.render(sim, paused ? 0 : dt);
+  } else if (mode === 'intro') {
+    introT += dt;
+    for (let i = CAPS.length - 1; i >= 0; i--) if (introT >= CAPS[i][0]) { if (i !== capIdx) { capIdx = i; $('cap').innerHTML = (CAPS[i][1] ? `<b>${CAPS[i][1]}</b>` : '') + CAPS[i][2]; $('cap').classList.add('on'); } break; }
+    if (introT >= INTRO_LEN) { beginPlay(); return; }
+    view.render(sim, dt, introT);
+  } else {
+    // меню: мир едет, препятствий нет
+    const s = sim.state;
+    s.t += dt; s.dist += 14 * dt; s.pz = -s.dist; s.obstacles.length = 0; s.food.length = 0;
+    view.render(sim, dt);
+  }
+  if (zoneT > 0) { zoneT -= dt; if (zoneT <= 0) $('zone').classList.remove('on'); }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
+}
+requestAnimationFrame(frame);
+if (/[?&]lab\b/.test(location.search)) {
+  openLab({
+    game: 'fish', tune: TUNE, defaults: DEFAULTS, schema: SCHEMA,
+    onChange: (k) => { if (k.startsWith('style.')) view.setStyle({ [k.slice(6)]: TUNE[k] }); else if (k.startsWith('txt.')) applyTexts(); },
+    watch: [
+      { label: 'Время забега, с', get: () => sim.state.t.toFixed(1) }, { label: 'Дистанция, м', get: () => Math.floor(sim.state.dist) },
+      { label: 'Скорость', get: () => sim.state.speed.toFixed(1) }, { label: 'Ошибок «на счету»', get: () => sim.state.hitTimes.length },
+      { label: 'Ошибок всего', get: () => sim.state.hits }, { label: 'Червячков', get: () => sim.state.eaten },
+      { label: 'Расстояние до акулы', get: () => sim.state.gap.toFixed(2) }, { label: 'Очки', get: () => sim.score() },
+      { label: 'Режим', get: () => mode },
+    ],
+    actions: [{ label: 'Новый забег', run: () => beginPlay() }, { label: 'Показать вступление', run: () => { introPlayed = false; start(); } }],
+  });
+}
+window.__fish = { Sound, sim, view, get mode() { return mode; }, get introT() { return introT; }, start, beginPlay };   // для автотестов
+</script>
+</body>
+</html>

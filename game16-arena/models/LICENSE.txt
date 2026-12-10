@@ -1,0 +1,7 @@
+Модели, лицензия Creative Commons Zero (CC0):
+chars/: Mini Characters 2.0, Kenney (www.kenney.nl). Источник: https://opengameart.org/content/mini-characters
+blaster/: Blaster Kit 2.1, Kenney (www.kenney.nl). Источник: https://opengameart.org/content/blaster-kit
+food/: Food Kit, Kenney (www.kenney.nl). Источник: https://opengameart.org/content/food-kit
+city/: City Kit Industrial 2.0, Kenney (www.kenney.nl). Источник: https://opengameart.org/content/city-kit-industrial
+furn.json: Furniture Kit, Kenney (www.kenney.nl), переведён из OBJ скриптом tools/obj2json.cjs. Источник: https://opengameart.org/content/furniture-kit
+robot.glb: RobotExpressive, автор Tomás Laulhé (Quaternius), правки Don McCurdy. Нужен только макетам в style-lab/. Источник: примеры three.js, examples/models/gltf/RobotExpressive.
