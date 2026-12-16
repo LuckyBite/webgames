@@ -304,7 +304,7 @@ body:not(.mobile)[data-mode=garage] #bottom button:not(.primary):hover{backgroun
 
 
 /* Player edition, see player.js */
-.modes,.hint{display:none}
+.modes{display:none}
 .player .modes{display:flex;gap:3px;padding:3px;border-radius:10px;background:#09162ac7;box-shadow:inset 0 0 0 1px #eff4ff23}
 .player .actions{flex-wrap:wrap}
 .player .actions .modes{flex:0 0 100%}
@@ -312,7 +312,6 @@ body:not(.mobile)[data-mode=garage] #bottom button:not(.primary):hover{backgroun
 .player .modes button.on,.player #pauseBox .modes button.on{background:var(--accent);color:#132343}
 .player #pauseBox .modes{margin:12px 0 4px}
 .player #tune,.player #pauseBox #toAdmin{display:none}
-.player.zones .actions .hint{display:block;flex:0 0 100%;margin:0;font-size:13px;line-height:1.4;text-align:center;text-shadow:0 1px 6px #051028}
 @media(orientation:landscape){.player #pauseBox{width:300px}.player .actions{width:310px}.player .actions>button{flex:1}}
 </style></head>
 <body data-mode="menu">
@@ -326,7 +325,7 @@ body:not(.mobile)[data-mode=garage] #bottom button:not(.primary):hover{backgroun
 <main id="menu">
 
 <h1>БОКОМ<br><em>ДО УТРА</em></h1>
-<div class="actions"><div class="modes" role="group" aria-label="Режим управления"></div><p class="hint">Машина едет сама. Касайтесь краёв экрана, чтобы повернуть, и середины, чтобы затормозить.</p><button id="go" class="primary">В путь</button><button id="shop">Гараж</button></div>
+<div class="actions"><div class="modes" role="group" aria-label="Режим управления"></div><button id="go" class="primary">В путь</button><button id="shop">Гараж</button></div>
 </main>
 <section id="hud">
  <div id="score"><strong id="points">0</strong><em id="multi"></em><div class="rule"><div id="timer"></div></div><div id="best"></div></div>
